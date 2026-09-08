@@ -109,6 +109,10 @@ document.addEventListener('DOMContentLoaded', async () => {
       `;
 
       li.addEventListener('click', () => {
+        if (track.source === 'spotify' && !track.url) {
+          alert('Esta canción no tiene preview disponible: desde el 27 nov 2024 Spotify dejó de dar previews de 30s por la Web API para la mayoría de apps.');
+          return;
+        }
         localPlayer.play(track);
       });
 

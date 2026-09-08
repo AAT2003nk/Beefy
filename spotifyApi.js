@@ -7,6 +7,10 @@ const SCOPES = [
   'user-read-email'
 ];
 
+// 👇 DEPURACIÓN: copia este valor EXACTO (carácter a carácter, con o sin barra final)
+// y pégalo en Spotify Dashboard > tu app > Settings > Redirect URIs
+console.log('[Beefy] Redirect URI en uso:', REDIRECT_URI);
+
 function generateRandomString(length) {
   const possible = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~';
   const values = crypto.getRandomValues(new Uint8Array(length));
@@ -28,7 +32,7 @@ function base64encode(input) {
 
 export const spotifyApi = {
   async login() {
-    if (CLIENT_ID === 'TU_SPOTIFY_CLIENT_ID_AQUI' || !CLIENT_ID) {
+    if (CLIENT_ID === '6e99d9033eee424f89a1540c24f90ffa' || !CLIENT_ID) {
       alert('¡Recuerda colocar tu Client ID válido en spotifyApi.js!');
       return;
     }
@@ -56,6 +60,21 @@ export const spotifyApi = {
   async handleCallback() {
     const urlParams = new URLSearchParams(window.location.search);
     const code = urlParams.get('code');
+    const error = urlParams.get('error');
+
+    // Antes esto se ignoraba en silencio: si Spotify rechaza la conexión
+    // (redirect URI mal registrada, usuario no autorizado, etc.) vuelve
+    // aquí con ?error=... en vez de ?code=...
+    if (error) {
+      console.error('[Beefy] Spotify devolvió un error en el callback:', error);
+      alert(
+        `Spotify rechazó la conexión (${error}).\n\n` +
+        `Lo más probable es que el Redirect URI registrado en el Dashboard ` +
+        `no coincida EXACTAMENTE con:\n${REDIRECT_URI}`
+      );
+      window.history.replaceState({}, document.title, window.location.pathname);
+      return null;
+    }
 
     if (!code) return null;
 
@@ -86,6 +105,9 @@ export const spotifyApi = {
         }
         window.history.replaceState({}, document.title, window.location.pathname);
         return data.access_token;
+      } else {
+        console.error('[Beefy] Spotify no devolvió access_token:', data);
+        alert(`Error al obtener el token: ${data.error_description || data.error || 'desconocido'}`);
       }
     } catch (error) {
       console.error('Error al intercambiar token:', error);
@@ -109,6 +131,13 @@ export const spotifyApi = {
         return [];
       }
 
+      if (!response.ok) {
+        const errBody = await response.json().catch(() => ({}));
+        console.error('[Beefy] Error al pedir canciones guardadas:', response.status, errBody);
+        alert(`Spotify devolvió un error ${response.status} al pedir tus canciones. Revisa la consola (F12) para más detalles.`);
+        return [];
+      }
+
       const data = await response.json();
       return data.items.map(item => ({
         id: item.track.id,
@@ -116,6 +145,7 @@ export const spotifyApi = {
         artist: item.track.artists.map(a => a.name).join(', '),
         albumCover: item.track.album.images[0]?.url || '',
         previewUrl: item.track.preview_url,
+        url: item.track.preview_url, // el localPlayer espera "url"; sin esto, click en una canción de Spotify no hacía nada
         uri: item.track.uri,
         source: 'spotify'
       }));
