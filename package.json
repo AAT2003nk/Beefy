@@ -1,0 +1,16 @@
+{
+  "name": "beefy",
+  "version": "3.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Reproductor de música independiente y archivos locales",
+  "scripts": {
+    "check": "node --check dist/app.js && node --check dist/player.js && node --check dist/provider.js && node --check dist/storage.js && node --check dist/state.js && node --check dist/icons.js && node --check dist/soundcloud.js && node --check dist/youtube.js",
+    "start": "python3 -m http.server 8080 --directory dist",
+    "test": "node --test"
+  },
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  }
+}
